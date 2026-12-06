@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Real-Life Smart Bridge SHM Simulator</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1150px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    header h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .badge-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      background: #0284c722;
+      border: 1px solid #38bdf855;
+      color: var(--accent);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 860px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+
+    .card h2 {
+      font-size: 1.05rem;
+      margin-bottom: 14px;
+      color: #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .control-group {
+      margin-bottom: 16px;
+    }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      margin-bottom: 6px;
+    }
+
+    .control-header span:last-child {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--card-border);
+      font-size: 0.9rem;
+    }
+
+    .threshold-note {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    button {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--card-border);
+      padding: 9px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+      background: #1e293b;
+    }
+
+    canvas {
+      width: 100%;
+      height: 220px;
+      background: #0b1120;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+      display: block;
+    }
+
+    .hw-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      background: #0f172a;
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      margin-top: 14px;
+    }
+
+    .leds {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .led-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .led {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #334155;
+      margin-bottom: 4px;
+      transition: all 0.2s ease;
+    }
+
+    .led.green.on {
+      background: var(--green);
+      box-shadow: 0 0 14px var(--green);
+    }
+
+    .led.yellow.on {
+      background: var(--yellow);
+      box-shadow: 0 0 14px var(--yellow);
+    }
+
+    .led.red.on {
+      background: var(--red);
+      box-shadow: 0 0 14px var(--red);
+    }
+
+    .buzzer-pill {
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border: 1px solid var(--card-border);
+      background: #1e293b;
+      color: var(--muted);
+    }
+
+    .buzzer-pill.active {
+      background: #ef444422;
+      border-color: var(--red);
+      color: #fca5a5;
+    }
+
+    .status-banner {
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      text-align: center;
+      margin-top: 12px;
+    }
+
+    .status-normal {
+      background: #22c55e22;
+      border: 1px solid var(--green);
+      color: #86efac;
+    }
+
+    .status-warning {
+      background: #eab30822;
+      border: 1px solid var(--yellow);
+      color: #fde047;
+    }
+
+    .status-danger {
+      background: #ef444422;
+      border: 1px solid var(--red);
+      color: #fca5a5;
+    }
+
+    .serial-box {
+      background: #020617;
+      color: #38bdf8;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 0.8rem;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+      height: 165px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+      margin-top: 8px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Smart Bridge Structural Health Monitoring (SHM)</h1>
+        <p>Real-Life Civil Engineering Implementation Model (IRC / AASHTO Scaled Limits)</p>
+      </div>
+      <div class="badge-row">
+        <span class="badge">MPU6050 (A4/A5)</span>
+        <span class="badge">LVDT / Displacement (A0)</span>
+        <span class="badge">LEDs (D8–D10)</span>
+        <span class="badge">Buzzer (D11)</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h2>1. Bridge Design Parameters</h2>
+
+          <div class="control-group">
+            <div class="control-header">
+              <span>Girder Material</span>
+              <span id="matLabel">Reinforced Concrete (RCC)</span>
+            </div>
+            <select id="materialSelect">
+              <option value="rcc">Reinforced Concrete (RCC) — Stiff, brittle limit</option>
+              <option value="steel">Structural Steel Girder — Higher elastic flex</option>
+              <option value="prestressed">Prestressed Concrete Box Girder</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <span>Bridge Span Length (L)</span>
+              <span id="spanVal">30 m</span>
+            </div>
+            <input type="range" id="spanSlider" min="10" max="100" step="5" value="30" />
+            <div class="threshold-note" id="deflectionRuleText">
+              Code Limit (L / 800): Danger &gt; 37.5 mm | Warning ≥ 26.3 mm (70%)
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>2. Live Sensor Inputs</h2>
+
+          <div class="control-group">
+            <div class="control-header">
+              <span>MPU6050 Dynamic Vibration (m/s²)</span>
+              <span id="vibVal">0.05 m/s²</span>
+            </div>
+            <input type="range" id="vibSlider" min="0" max="0.80" step="0.01" value="0.05" />
+            <div class="threshold-note">
+              Real-life traffic limits: Warning ≥ <strong>0.15 m/s²</strong> | Danger ≥ <strong>0.40 m/s²</strong>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <span>MPU6050 Pier Tilt Angle (° via atan2)</span>
+              <span id="tiltVal">0.02°</span>
+            </div>
+            <input type="range" id="tiltSlider" min="0" max="1.00" step="0.01" value="0.02" />
+            <div class="threshold-note">
+              Replaces D2 switch: Warning ≥ <strong>0.15°</strong> | Danger ≥ <strong>0.50°</strong> (Foundation shift)
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <span>Mid-Span Deflection (mm)</span>
+              <span id="dispVal">8.0 mm</span>
+            </div>
+            <input type="range" id="dispSlider" min="0" max="150" step="0.5" value="8.0" />
+            <div class="threshold-note" id="dispLimitNote">
+              Dynamic threshold scales automatically with span length (L / 800).
+            </div>
+          </div>
+
+          <div class="presets">
+            <button onclick="applyPreset('normal')">Normal Highway Traffic</button>
+            <button onclick="applyPreset('heavy')">Overloaded Convoy (Warning)</button>
+            <button onclick="applyPreset('scour')">Pier Settlement (Tilt Alert)</button>
+            <button onclick="applyPreset('seismic')">Seismic / Resonance (Danger)</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2>
+            <span>3. Structural Deflection &amp; Arduino Output</span>
+            <button onclick="calibrateBaseline()" style="padding: 5px 10px; font-size: 0.78rem;">
+              Re-Zero Baseline
+            </button>
+          </h2>
+
+          <canvas id="bridgeCanvas" width="600" height="220"></canvas>
+
+          <div class="hw-bar">
+            <div class="leds">
+              <div class="led-item">
+                <div class="led green on" id="ledGreen"></div>
+                <span>D10 GREEN</span>
+              </div>
+              <div class="led-item">
+                <div class="led yellow" id="ledYellow"></div>
+                <span>D9 YELLOW</span>
+              </div>
+              <div class="led-item">
+                <div class="led red" id="ledRed"></div>
+                <span>D8 RED</span>
+              </div>
+            </div>
+
+            <div class="buzzer-pill" id="buzzerStatus">
+              D11 BUZZER: OFF
+            </div>
+          </div>
+
+          <div class="status-banner status-normal" id="statusBanner">
+            OVERALL STATUS: NORMAL (Within Structural Design Limits)
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>4. Arduino Serial Monitor &amp; Plotter (9600 baud)</h2>
+          <div class="serial-box" id="serialLog"></div>
+        </div>
+
+        <div class="card">
+          <h2>Prototype vs. Real-Life Engineering Comparison</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Parameter</th>
+                <th>Tabletop Prototype</th>
+                <th>Real-Life Bridge (Active)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Acceleration</strong></td>
+                <td>0.8 / 1.5 m/s²</td>
+                <td><strong>0.15 / 0.40 m/s²</strong> (Traffic &amp; resonance)</td>
+              </tr>
+              <tr>
+                <td><strong>Tilt Sensing</strong></td>
+                <td>D2 switch (200 / 1500 ms)</td>
+                <td><strong>0.15° / 0.50°</strong> continuous MPU angle</td>
+              </tr>
+              <tr>
+                <td><strong>Deflection</strong></td>
+                <td>Fixed 0.5 / 1.0 mm</td>
+                <td id="tableDeflectionCell"><strong>L / 800</strong> (37.5 mm @ 30 m span)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const materialSelect = document.getElementById("materialSelect");
+    const matLabel = document.getElementById("matLabel");
+    const spanSlider = document.getElementById("spanSlider");
+    const spanVal = document.getElementById("spanVal");
+    const deflectionRuleText = document.getElementById("deflectionRuleText");
+    const tableDeflectionCell = document.getElementById("tableDeflectionCell");
+
+    const vibSlider = document.getElementById("vibSlider");
+    const tiltSlider = document.getElementById("tiltSlider");
+    const dispSlider = document.getElementById("dispSlider");
+
+    const vibVal = document.getElementById("vibVal");
+    const tiltVal = document.getElementById("tiltVal");
+    const dispVal = document.getElementById("dispVal");
+
+    const ledGreen = document.getElementById("ledGreen");
+    const ledYellow = document.getElementById("ledYellow");
+    const ledRed = document.getElementById("ledRed");
+    const buzzerStatus = document.getElementById("buzzerStatus");
+    const statusBanner = document.getElementById("statusBanner");
+    const serialLog = document.getElementById("serialLog");
+
+    const canvas = document.getElementById("bridgeCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const VIB_WARN = 0.15;
+    const VIB_DANGER = 0.40;
+    const TILT_WARN = 0.15;
+    const TILT_DANGER = 0.50;
+
+    let baseVib = 0;
+    let baseTilt = 0;
+    let baseDisp = 0;
+    let wavePhase = 0;
+
+    function getDeflectionLimits() {
+      const spanMeters = parseFloat(spanSlider.value);
+      const mat = materialSelect.value;
+
+      let ratio = 800;
+      if (mat === "prestressed") ratio = 1000;
+      if (mat === "steel") ratio = 750;
+
+      const dangerMm = (spanMeters * 1000) / ratio;
+      const warnMm = dangerMm * 0.7;
+
+      return { spanMeters, ratio, warnMm, dangerMm };
+    }
+
+    function updateLabelsAndThresholds() {
+      const matText = materialSelect.options[materialSelect.selectedIndex].text.split("—")[0].trim();
+      matLabel.textContent = matText;
+
+      const { spanMeters, ratio, warnMm, dangerMm } = getDeflectionLimits();
+      spanVal.textContent = `${spanMeters} m`;
+
+      deflectionRuleText.innerHTML =
+        `Code Limit (L / ${ratio}): Warning ≥ <strong>${warnMm.toFixed(1)} mm</strong> | Danger &gt; <strong>${dangerMm.toFixed(1)} mm</strong>`;
+
+      tableDeflectionCell.innerHTML =
+        `<strong>L / ${ratio}</strong> (${dangerMm.toFixed(1)} mm @ ${spanMeters} m span)`;
+    }
+
+    function evaluateSystem() {
+      updateLabelsAndThresholds();
+
+      const rawVib = parseFloat(vibSlider.value);
+      const rawTilt = parseFloat(tiltSlider.value);
+      const rawDisp = parseFloat(dispSlider.value);
+
+      const vibration = Math.abs(rawVib - baseVib);
+      const tiltAngle = Math.abs(rawTilt - baseTilt);
+      const displacement = Math.abs(rawDisp - baseDisp);
+
+      vibVal.textContent = `${vibration.toFixed(2)} m/s²`;
+      tiltVal.textContent = `${tiltAngle.toFixed(2)}°`;
+      dispVal.textContent = `${displacement.toFixed(1)} mm`;
+
+      const { warnMm, dangerMm } = getDeflectionLimits();
+
+      let overallLevel = 0;
+      let buzzerOn = false;
+      let reasons = [];
+
+      if (vibration >= VIB_DANGER) {
+        overallLevel = 2;
+        buzzerOn = true;
+        reasons.push("High Vibration");
+      } else if (vibration >= VIB_WARN) {
+        overallLevel = Math.max(overallLevel, 1);
+        buzzerOn = true;
+        reasons.push("Elevated Traffic Vibration");
+      }
+
+      if (tiltAngle >= TILT_DANGER) {
+        overallLevel = 2;
+        buzzerOn = true;
+        reasons.push("Critical Pier Tilt");
+      } else if (tiltAngle >= TILT_WARN) {
+        overallLevel = Math.max(overallLevel, 1);
+        buzzerOn = true;
+        reasons.push("Minor Pier Settlement");
+      }
+
+      if (displacement > dangerMm) {
+        overallLevel = 2;
+        buzzerOn = true;
+        reasons.push("Excessive Span Deflection");
+      } else if (displacement >= warnMm) {
+        overallLevel = Math.max(overallLevel, 1);
+        buzzerOn = true;
+        reasons.push("High Live-Load Deflection");
+      }
+
+      ledGreen.classList.toggle("on", overallLevel === 0);
+      ledYellow.classList.toggle("on", overallLevel === 1);
+      ledRed.classList.toggle("on", overallLevel === 2);
+
+      buzzerStatus.textContent = buzzerOn ? "D11 BUZZER: ON (ALARM)" : "D11 BUZZER: OFF";
+      buzzerStatus.classList.toggle("active", buzzerOn);
+
+      statusBanner.className = "status-banner";
+      if (overallLevel === 0) {
+        statusBanner.classList.add("status-normal");
+        statusBanner.textContent = "OVERALL STATUS: NORMAL (Within Structural Design Limits)";
+      } else if (overallLevel === 1) {
+        statusBanner.classList.add("status-warning");
+        statusBanner.textContent = `OVERALL STATUS: MODERATE WARNING (${reasons.join(", ")})`;
+      } else {
+        statusBanner.classList.add("status-danger");
+        statusBanner.textContent = `OVERALL STATUS: HIGH ALERT (${reasons.join(", ")})`;
+      }
+
+      return { vibration, tiltAngle, displacement, overallLevel, dangerMm };
+    }
+
+    function appendSerialLine() {
+      const { vibration, tiltAngle, displacement, overallLevel } = evaluateSystem();
+      const statusText =
+        overallLevel === 0 ? "NORMAL" :
+        overallLevel === 1 ? "MODERATE WARNING" : "HIGH ALERT";
+
+      const line =
+        `OVERALL STATUS: ${statusText}
+` +
+        `Vibration:${vibration.toFixed(2)}	TiltDeg:${tiltAngle.toFixed(2)}	Displacement:${displacement.toFixed(1)}
+`;
+
+      serialLog.textContent += line;
+      if (serialLog.textContent.length > 2500) {
+        serialLog.textContent = serialLog.textContent.slice(-2000);
+      }
+      serialLog.scrollTop = serialLog.scrollHeight;
+    }
+
+    function calibrateBaseline() {
+      baseVib = parseFloat(vibSlider.value);
+      baseTilt = parseFloat(tiltSlider.value);
+      baseDisp = parseFloat(dispSlider.value);
+      serialLog.textContent += "--- Calibration complete! New zero baseline set. ---
+";
+      evaluateSystem();
+    }
+
+    function applyPreset(type) {
+      baseVib = 0;
+      baseTilt = 0;
+      baseDisp = 0;
+      const { warnMm, dangerMm } = getDeflectionLimits();
+
+      if (type === "normal") {
+        vibSlider.value = 0.05;
+        tiltSlider.value = 0.02;
+        dispSlider.value = (warnMm * 0.3).toFixed(1);
+      } else if (type === "heavy") {
+        vibSlider.value = 0.22;
+        tiltSlider.value = 0.08;
+        dispSlider.value = (warnMm * 1.08).toFixed(1);
+      } else if (type === "scour") {
+        vibSlider.value = 0.09;
+        tiltSlider.value = 0.58;
+        dispSlider.value = (warnMm * 0.6).toFixed(1);
+      } else if (type === "seismic") {
+        vibSlider.value = 0.55;
+        tiltSlider.value = 0.65;
+        dispSlider.value = Math.min(150, (dangerMm * 1.25)).toFixed(1);
+      }
+      evaluateSystem();
+      appendSerialLine();
+    }
+
+    function drawBridge() {
+      const { vibration, tiltAngle, displacement, overallLevel, dangerMm } = evaluateSystem();
+      wavePhase += 0.15 + vibration * 1.2;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 1;
+      for (let y = 40; y < canvas.height; y += 40) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#0284c722";
+      ctx.fillRect(0, 180, canvas.width, 40);
+
+      const tiltRad = (tiltAngle * Math.PI) / 180 * 18;
+      ctx.fillStyle = "#64748b";
+
+      ctx.save();
+      ctx.translate(110, 180);
+      ctx.rotate(tiltRad);
+      ctx.fillRect(-14, -75, 28, 75);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(490, 180);
+      ctx.rotate(tiltRad * 0.5);
+      ctx.fillRect(-14, -75, 28, 75);
+      ctx.restore();
+
+      const deckColor =
+        overallLevel === 0 ? "#22c55e" :
+        overallLevel === 1 ? "#eab308" : "#ef4444";
+
+      const visualSag = Math.min(55, (displacement / Math.max(10, dangerMm)) * 32);
+      const vibJitter = Math.sin(wavePhase) * (vibration * 12);
+
+      ctx.strokeStyle = deckColor;
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(40, 105);
+      ctx.lineTo(110, 105);
+      ctx.quadraticCurveTo(300, 105 + visualSag + vibJitter, 490, 105);
+      ctx.lineTo(560, 105);
+      ctx.stroke();
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "12px sans-serif";
+      ctx.fillText(`Mid-span Sag: ${displacement.toFixed(1)} mm`, 235, 168);
+      ctx.fillText(`Pier Tilt: ${tiltAngle.toFixed(2)}°`, 75, 198);
+
+      requestAnimationFrame(drawBridge);
+    }
+
+    [materialSelect, spanSlider, vibSlider, tiltSlider, dispSlider].forEach(el => {
+      el.addEventListener("input", evaluateSystem);
+    });
+
+    serialLog.textContent =
+      "SMART BRIDGE MONITORING (REAL-LIFE MODE)
+" +
+      "Calibration complete! MPU & LVDT baseline locked.
+" +
+      "---------------------------------------------
+";
+
+    evaluateSystem();
+    setInterval(appendSerialLine, 1000);
+    drawBridge();
+  </script>
+</body>
+</html>
