@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bridge health digital twin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#e9eef1;--card:#f8fafb;--fg:#10202c;--mut:#566673;--line:#d3dce2;--acc:#1d5fa8;--ok:#13803f;--warn:#c27200;--bad:#c62828;--gh:#9aa8b3;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c141b;--card:#131e27;--fg:#e4edf2;--mut:#93a4b0;--line:#25343f;--acc:#6cb2f0;--ok:#4cd07d;--warn:#f2b43c;--bad:#ff6b66;--gh:#5d6e7a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c141b;--card:#131e27;--fg:#e4edf2;--mut:#93a4b0;--line:#25343f;--acc:#6cb2f0;--ok:#4cd07d;--warn:#f2b43c;--bad:#ff6b66;--gh:#5d6e7a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 "Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:720px;margin:0 auto;padding:14px}
+h1{font-size:21px;margin:4px 0 2px;letter-spacing:-.01em}
+.sub{color:var(--mut);margin:0 0 12px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+canvas{width:100%;display:block}
+.top{display:flex;gap:14px;align-items:center}
+.leds{display:flex;flex-direction:column;gap:5px;padding:7px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+.led{width:16px;height:16px;border-radius:50%;opacity:.22;display:block}
+.led.on{opacity:1;box-shadow:0 0 10px currentColor}
+.g{background:var(--ok);color:var(--ok)}.y{background:var(--warn);color:var(--warn)}.r{background:var(--bad);color:var(--bad)}
+.stt{font-size:22px;font-weight:700}.why{color:var(--mut);font-size:13px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px;font-size:13px;color:var(--mut)}
+button,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 11px}
+button.p{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:600}
+.row{display:grid;grid-template-columns:1fr auto;gap:0 8px;margin:10px 0 0}
+.row label{font-weight:600}.row b{font-weight:600;color:var(--acc)}
+input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--acc);margin:4px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.m{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px}
+.k{color:var(--mut);font-size:12px}.v{font-size:19px;font-weight:700}.s{color:var(--mut);font-size:11px;line-height:1.3}
+.note{color:var(--mut);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+th,td{padding:7px 4px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:600}
+.cw{color:var(--warn);font-weight:600}.cd{color:var(--bad);font-weight:600}
+.tn{font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>Bridge health digital twin</h1>
+<p class="sub">Drag the sliders and watch the bridge, the charts and the alerts react. Damage lowers stiffness, and that lowers the natural frequency.</p>
+
+<div class="card"><div class="top">
+<div class="leds"><i id="led0" class="led g"></i><i id="led1" class="led y"></i><i id="led2" class="led r"></i></div>
+<div><div id="stt" class="stt">NORMAL</div><div id="why" class="why"></div></div></div></div>
+
+<div class="card"><canvas id="cb"></canvas>
+<div class="btns"><button id="go" class="p">Send truck</button>
+<label><input type="checkbox" id="loop" checked> Loop</label>
+<label>Playback <select id="ps"><option value=".25">0.25×</option><option value=".5" selected>0.5×</option><option value="1">1×</option></select></label></div></div>
+
+<div class="card">
+<label for="mat" style="font-weight:600">Bridge material</label>
+<select id="mat" style="width:100%;margin-top:4px"><option value="concrete">Concrete girder, 20 m</option><option value="steel">Steel girder, 20 m</option><option value="timber">Timber girder, 8 m</option></select>
+<div id="sl"></div>
+<label style="display:block;margin-top:10px;font-size:13px;color:var(--mut)"><input type="checkbox" id="noise" checked> Realistic sensor noise</label>
+<label style="display:block;margin-top:6px;font-size:13px;color:var(--mut)"><input type="checkbox" id="comp" checked> Temperature compensation in the alert logic</label>
+<div class="chips"><button data-d="0" data-l="1">Healthy</button><button data-d="20" data-l="1">20 % damage</button><button data-d="50" data-l="1">50 % damage</button><button data-d="0" data-l="3">Overloaded truck (3×)</button><button data-d="0" data-l="1" data-t="40" data-c="0">Hot day, no compensation</button></div>
+</div>
+
+<div class="grid">
+<div class="m"><div class="k">Natural frequency</div><div class="v" id="m1"></div><div class="s" id="s1"></div></div>
+<div class="m"><div class="k">Peak deflection</div><div class="v" id="m2"></div><div class="s" id="s2"></div></div>
+<div class="m"><div class="k">Peak strain</div><div class="v" id="m3"></div><div class="s" id="s3"></div></div>
+</div>
+
+<div class="card"><div id="tht" style="font-weight:600">Alert thresholds</div>
+<table><tr><th>Indicator</th><th>Warning</th><th>Danger</th><th>Now</th></tr>
+<tr><td>Frequency drop</td><td class="cw" id="tw0"></td><td class="cd" id="td0"></td><td class="tn" id="tn0"></td></tr>
+<tr><td>Deflection</td><td class="cw" id="tw1"></td><td class="cd" id="td1"></td><td class="tn" id="tn1"></td></tr>
+<tr><td>Strain</td><td class="cw" id="tw2"></td><td class="cd" id="td2"></td><td class="tn" id="tn2"></td></tr></table>
+<p class="note" style="margin:8px 0 0">Overall status is the worst of the three rows. Frequency is compared with the temperature-corrected expectation. Deflection limit is span/800.</p></div>
+
+<div class="card"><canvas id="c1"></canvas><canvas id="c2"></canvas><canvas id="c3"></canvas></div>
+<p class="note">Simplified beam model with three vibration modes, one truck and simulated sensors. Alerts use real-world style limits: deflection warning at 75 % of span/800 and danger at the limit; strain warning and danger at approximate material limits (concrete cracking range, 50 % and 66 % of steel yield, timber bending strength); frequency drop of 5 % or 10 % from the temperature-corrected expectation (about 0.3 % per °C is assumed). These are typical values, not a design: real projects set them with an engineer and local codes. Overall status is the worst of the three.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const MAT={
+concrete:{E:30e9,rho:2400,A:.9,I:.15,c:.6,extra:0,L:20,load:200,v:15,zeta:.03,n:"Concrete",sw:150,sd:250},
+steel:{E:200e9,rho:7850,A:.08,I:.05,c:.5,extra:3000,L:20,load:200,v:15,zeta:.01,n:"Steel",sw:625,sd:825},
+timber:{E:11e9,rho:600,A:.24,I:.0128,c:.4,extra:400,L:8,load:50,v:8,zeta:.03,n:"Timber",sw:700,sd:1100}};
+const FS=200,T=12,DT=5e-4,NAMES=["NORMAL","WARNING","DANGER"],CK=["ok","warn","bad"];
+const S={dmg:["Stiffness loss"," %"],load:["Truck weight"," kN"],spd:["Truck speed"," m/s"],ex:["Sag exaggeration","×"],temp:["Temperature"," °C"]};
+let st={mat:"concrete",lvl:0},base,cur,tP=0,play=true,dirty=true,rebase=true,C={},cv={},R={};
+
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){return Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(6.2832*r())}
+const tfac=()=>1-.003*(+$("temp").value-20);
+const f1th=p=>Math.PI/(2*p.L*p.L)*Math.sqrt(p.E*p.I/(p.rho*p.A+p.extra));
+
+function sim(p,dmg,load,v,nz,seed,tf){
+ const r=rng(seed),L=p.L,EI=p.E*(1-dmg)*tf*tf*p.I,m=p.rho*p.A+p.extra,F0=2*load*1000/(m*L);
+ const k=[1,2,3].map(n=>n*Math.PI/L),w=k.map(x=>x*x*Math.sqrt(EI/m)),w2=w.map(x=>x*x),zw=w.map(x=>2*p.zeta*x);
+ const sM=k.map(x=>Math.sin(x*L/2)),sA=k.map(x=>Math.sin(x*.35*L)),cu=k.map((x,j)=>x*x*sM[j]);
+ const q=[0,0,0],qd=[0,0,0],qdd=[0,0,0],stp=Math.round(1/(FS*DT)),N=Math.round(T/DT),Ton=L/v;
+ const o={t:[],d:[],a:[],e:[],q:[]};
+ for(let i=0;i<N;i++){const t=i*DT;
+  for(let j=0;j<3;j++){const F=t<Ton?F0*Math.sin(k[j]*v*t):0;qdd[j]=F-zw[j]*qd[j]-w2[j]*q[j];qd[j]+=qdd[j]*DT;q[j]+=qd[j]*DT}
+  if(i%stp==0){o.t.push(t);o.q.push([q[0],q[1],q[2]]);
+   o.d.push((q[0]*sM[0]+q[1]*sM[1]+q[2]*sM[2])*1e3+nz*.05*gauss(r));
+   o.a.push(qdd[0]*sA[0]+qdd[1]*sA[1]+qdd[2]*sA[2]+nz*.005*gauss(r));
+   o.e.push(p.c*(q[0]*cu[0]+q[1]*cu[1]+q[2]*cu[2])*1e6+nz*2*gauss(r))}}
+ return o}
+
+function spectrum(o,p,v,fth){
+ const i0=o.t.findIndex(t=>t>p.L/v),x=o.a.slice(i0),N=x.length;let mu=0;for(const y of x)mu+=y;mu/=N;
+ const y=x.map((s,i)=>(s-mu)*(.5-.5*Math.cos(2*Math.PI*i/(N-1)))),df=.04,nf=Math.round(2*fth/df),f=[],g=[];
+ for(let n=0;n<=nf;n++){const th=2*Math.PI*n*df/FS,cs=Math.cos(th),sn=Math.sin(th);let cr=1,ci=0,re=0,im=0;
+  for(let i=0;i<N;i++){re+=y[i]*cr;im+=y[i]*ci;const t=cr*cs-ci*sn;ci=cr*sn+ci*cs;cr=t}
+  f.push(n*df);g.push(Math.hypot(re,im))}
+ const lo=Math.ceil(.5*fth/df),hi=Math.floor(1.3*fth/df);let k=lo;for(let n=lo;n<=hi;n++)if(g[n]>g[k])k=n;
+ const a=g[k-1],b=g[k],c=g[k+1],dl=.5*(a-c)/((a-2*b+c)||1),mx=Math.max(...g);
+ return{f,g:g.map(s=>s/mx),f1:(k+dl)*df}}
+
+function run(p,d,load,v,nz,seed,tf){const o=sim(p,d,load,v,nz,seed,tf||1),s=spectrum(o,p,v,f1th(p));
+ return Object.assign(o,{sp:s,f1:s.f1,pkD:Math.max(...o.d),pkE:Math.max(...o.e)})}
+
+function recompute(){
+ const p=MAT[st.mat],nz=$("noise").checked?1:0;
+ if(rebase){base=run(p,0,p.load,p.v,nz,1);rebase=false}
+ const d=+$("dmg").value/100,ld=+$("load").value,v=+$("spd").value,tf=tfac();
+ cur=(d==0&&ld==p.load&&v==p.v&&tf==1)?base:run(p,d,ld,v,nz,2,tf);
+ assess();dirty=false}
+
+function showTh(parts,df){
+ const p=MAT[st.mat],lim=p.L*1000/800,now=[df.toFixed(1)+" %",cur.pkD.toFixed(1)+" mm",Math.round(cur.pkE)+" µε"],w=["5 %",(.75*lim).toFixed(1)+" mm",p.sw+" µε"],d=["10 %",lim.toFixed(0)+" mm",p.sd+" µε"];
+ $("tht").textContent="Alert thresholds: "+p.n+" girder, span "+p.L+" m";
+ for(let i=0;i<3;i++){$("tw"+i).textContent=w[i];$("td"+i).textContent=d[i];const n=$("tn"+i);n.textContent=now[i];n.style.color=C[CK[parts[i][0]]]}}
+function assess(){
+ const p=MAT[st.mat],lim=p.L*1000/800,exp=base.f1*($("comp").checked?tfac():1),df=(exp-cur.f1)/exp*100;
+ const lv=(x,w,d)=>x>=d?2:x>=w?1:0;
+ const parts=[[lv(df,5,10),"frequency −"+df.toFixed(1)+" %"],[lv(cur.pkD,.75*lim,lim),"deflection "+cur.pkD.toFixed(1)+" mm vs limit "+lim.toFixed(0)],[lv(cur.pkE,p.sw,p.sd),"strain "+Math.round(cur.pkE)+" µε vs warning "+p.sw]];
+ const L=Math.max(...parts.map(x=>x[0]));st.lvl=L;showTh(parts,df);
+ [0,1,2].forEach(i=>$("led"+i).classList.toggle("on",L==i));
+ $("stt").textContent=NAMES[L];$("stt").style.color=C[CK[L]];
+ let why=L?"Triggered by "+parts.filter(x=>x[0]==L).map(x=>x[1]).join(", ")+".":"All indicators are within limits.";
+ if(L&&parts[0][0]==0)why+=" Frequency barely changed, so stiffness looks normal and the load is the likely cause.";
+ if(parts[0][0]&&!$("comp").checked&&Math.abs(+$("temp").value-20)>=5)why+=" Temperature alone can move the frequency: turn compensation on.";$("why").textContent=why;
+ $("m1").textContent=cur.f1.toFixed(2)+" Hz";$("s1").textContent=(df>0?"−":"+")+Math.abs(df).toFixed(1)+" % vs expected "+exp.toFixed(2);
+ $("m2").textContent=cur.pkD.toFixed(1)+" mm";$("s2").textContent=(cur.pkD/lim*100).toFixed(0)+" % of span/800 limit ("+lim.toFixed(0)+" mm)";
+ $("m3").textContent=Math.round(cur.pkE)+" µε";$("s3").textContent="warning "+p.sw+", danger "+p.sd;
+ const mn=Math.min(0,...base.d,...cur.d),mx=Math.max(...base.d,...cur.d);
+ R.d=[mn-.05*(mx-mn),Math.max(mx+.1*(mx-mn),mx>.15*lim?lim*1.05:0)];
+ const A=Math.max(...cur.a.map(Math.abs),...base.a.map(Math.abs))*1.1;R.a=[-A,A];R.lim=lim}
+
+function colors(){const s=getComputedStyle(document.documentElement);for(const k of["fg","mut","line","acc","ok","warn","bad","gh","card"])C[k]=s.getPropertyValue("--"+k).trim()}
+function fit(){const d=window.devicePixelRatio||1;
+ for(const[id,h]of[["cb",200],["c1",135],["c2",120],["c3",145]]){const c=$(id),w=c.clientWidth;c.width=w*d;c.height=h*d;c.style.height=h+"px";const x=c.getContext("2d");x.setTransform(d,0,0,d,0,0);cv[id]={x,w,h}}colors()}
+
+function chart(id,ser,o){
+ const{x,w,h}=cv[id],L=38,Rt=8,Tp=18,B=18,pw=w-L-Rt,ph=h-Tp-B;x.clearRect(0,0,w,h);
+ const sx=v=>L+(v-o.x0)/(o.x1-o.x0)*pw,sy=v=>Tp+ph-(v-o.y0)/(o.y1-o.y0)*ph;
+ x.font="11px system-ui,sans-serif";x.fillStyle=C.fg;x.textAlign="left";x.fillText(o.t,L,11);
+ x.strokeStyle=C.line;x.lineWidth=1;x.fillStyle=C.mut;
+ for(let i=0;i<=3;i++){const yy=Tp+ph*i/3;x.beginPath();x.moveTo(L,yy);x.lineTo(w-Rt,yy);x.stroke();x.textAlign="right";x.fillText((o.y1-(o.y1-o.y0)*i/3).toFixed(o.dp||0),L-4,yy+4)}
+ x.textAlign="center";for(let i=0;i<=4;i++)x.fillText((o.x0+(o.x1-o.x0)*i/4).toFixed(o.xd||0),L+pw*i/4,h-4);
+ x.save();x.beginPath();x.rect(L,Tp,pw,ph);x.clip();
+ for(const s of ser){x.beginPath();x.strokeStyle=s.c;x.lineWidth=s.w||1.5;s.x.forEach((v,i)=>{const X=sx(v),Y=sy(s.y[i]);i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke()}
+ x.textAlign="left";
+ for(const l of o.ln||[]){x.setLineDash(l.s?[]:[4,3]);x.strokeStyle=l.c;x.fillStyle=l.c;x.beginPath();
+  if(l.y!=null){x.moveTo(L,sy(l.y));x.lineTo(L+pw,sy(l.y));x.stroke();if(l.t)x.fillText(l.t,L+4,sy(l.y)-3)}
+  else{x.moveTo(sx(l.x),Tp);x.lineTo(sx(l.x),Tp+ph);x.stroke();if(l.t)x.fillText(l.t,sx(l.x)+4,Tp+11+(l.o||0))}}
+ x.setLineDash([]);x.restore()}
+
+function bridge(){
+ const{x,w,h}=cv.cb,p=MAT[st.mat],x0=24,x1=w-24,ppm=(x1-x0)/p.L,y0=76,ex=+$("ex").value,sc=30*ex/base.pkD,v=+$("spd").value;
+ x.clearRect(0,0,w,h);x.textAlign="left";x.font="11px system-ui,sans-serif";
+ const i=Math.min(cur.t.length-1,Math.max(0,Math.floor(tP*FS))),q=cur.q[i],k=[1,2,3].map(n=>n*Math.PI/p.L);
+ const dy=X=>(q[0]*Math.sin(k[0]*X)+q[1]*Math.sin(k[1]*X)+q[2]*Math.sin(k[2]*X))*1e3*sc;
+ x.fillStyle=C.line;x.fillRect(0,h-26,w,26);
+ for(const X of[x0,x1]){x.beginPath();x.moveTo(X,y0+4);x.lineTo(X-12,h-26);x.lineTo(X+12,h-26);x.closePath();x.fillStyle=C.gh;x.fill()}
+ x.setLineDash([5,4]);x.strokeStyle=C.mut;x.lineWidth=1;x.beginPath();x.moveTo(x0,y0+30*ex);x.lineTo(x1,y0+30*ex);x.stroke();x.setLineDash([]);
+ x.fillStyle=C.mut;x.fillText("healthy max sag",x0+4,y0+30*ex+12);
+ const mid=x0+p.L/2*ppm;x.strokeStyle=C.gh;x.lineWidth=2;x.beginPath();x.moveTo(mid,y0+dy(p.L/2)+3);x.lineTo(mid,h-26);x.stroke();
+ x.lineWidth=7;x.lineCap="round";x.strokeStyle=C[CK[st.lvl]];x.beginPath();
+ for(let s=0;s<=40;s++){const X=p.L*s/40,px=x0+X*ppm,py=y0+dy(X);s?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();
+ const dot=(X,off,ch)=>{const px=x0+X*ppm,py=y0+dy(X)+off;x.beginPath();x.arc(px,py,7,0,6.3);x.fillStyle=C.card;x.fill();x.strokeStyle=C.fg;x.lineWidth=1.2;x.stroke();x.fillStyle=C.fg;x.textAlign="center";x.fillText(ch,px,py+4)};
+ dot(p.L*.35,-13,"a");dot(p.L*.42,13,"ε");dot(p.L/2,34+0,"δ");x.textAlign="left";
+ if(tP>=0&&tP*v<p.L){const X=tP*v,px=x0+X*ppm,py=y0+dy(X)-5;x.fillStyle=C.fg;x.fillRect(px-14,py-17,28,11);x.beginPath();x.arc(px-8,py-4,3.5,0,6.3);x.arc(px+8,py-4,3.5,0,6.3);x.fill();x.textAlign="center";x.fillText($("load").value+" kN",px,py-22);x.textAlign="left"}
+ x.fillStyle=C.mut;x.fillText("t = "+Math.max(0,tP).toFixed(1)+" s",x1-52,14);
+ x.fillStyle=C.fg;x.fillText("a accelerometer   ε strain gauge   δ displacement sensor",8,h-9)}
+
+function draw(){
+ bridge();const p=MAT[st.mat],ph=tP>=0?[{x:tP,c:C.fg,s:1}]:[];
+ chart("c1",[{x:base.t,y:base.d,c:C.gh,w:1},{x:cur.t,y:cur.d,c:C.acc}],{t:"Midspan deflection (mm)   grey = healthy",x0:0,x1:T,y0:R.d[0],y1:R.d[1],dp:1,ln:[{y:R.lim*.75,c:C.warn,t:"warning"},{y:R.lim,c:C.bad,t:"span/800 limit"}].concat(ph)});
+ chart("c2",[{x:base.t,y:base.a,c:C.gh,w:1},{x:cur.t,y:cur.a,c:C.acc,w:1}],{t:"Vibration (m/s²)",x0:0,x1:T,y0:R.a[0],y1:R.a[1],dp:2,ln:ph});
+ const fth=f1th(p);
+ chart("c3",[{x:base.sp.f,y:base.sp.g,c:C.gh,w:1.5},{x:cur.sp.f,y:cur.sp.g,c:C.acc,w:2}],{t:"Frequency spectrum (Hz): peak moves left when damaged",x0:0,x1:2*fth,y0:0,y1:1.05,dp:1,xd:1,ln:[{x:base.f1,c:C.gh,t:"healthy "+base.f1.toFixed(2)},{x:cur.f1,c:C.acc,t:"now "+cur.f1.toFixed(2),o:12}]})}
+
+let last=0;
+function frame(ts){
+ const d=Math.min((ts-last)/1000,.1);last=ts;
+ if(dirty)recompute();
+ if(play){tP+=d*(+$("ps").value);const te=MAT[st.mat].L/(+$("spd").value)+4;
+  if(tP>=te){if($("loop").checked)tP=-1;else{play=false;tP=te}}}
+ draw();requestAnimationFrame(frame)}
+
+function labels(){for(const k in S)$(k+"v").textContent=Math.round(+$(k).value*10)/10+S[k][1]}
+function setMat(m){
+ st.mat=m;const p=MAT[m];
+ $("load").min=Math.round(p.load*.2);$("load").max=p.load*3;$("load").step=p.load/20;$("load").value=p.load;
+ $("spd").min=Math.max(1,Math.ceil(p.L/8));$("spd").max=30;$("spd").value=p.v;$("dmg").value=0;$("temp").value=20;
+ rebase=dirty=true;tP=0;play=true;labels()}
+
+$("sl").innerHTML=[["dmg",0,60,1,0],["load",1,2,1,1],["spd",1,2,1,1],["temp",-10,40,1,20],["ex",.5,3,.1,1]].map(a=>`<div class="row"><label for="${a[0]}">${S[a[0]][0]}</label><b id="${a[0]}v"></b><input type="range" id="${a[0]}" min="${a[1]}" max="${a[2]}" step="${a[3]}" value="${a[4]}"></div>`).join("");
+$("sl").addEventListener("input",e=>{labels();if(e.target.id!="ex"){dirty=true;if(!play){tP=0;play=true}}});
+$("mat").addEventListener("change",e=>setMat(e.target.value));
+$("noise").addEventListener("change",()=>{rebase=dirty=true});
+$("comp").addEventListener("change",()=>{dirty=true});
+$("go").addEventListener("click",()=>{tP=0;play=true});
+document.querySelectorAll(".chips button").forEach(b=>b.addEventListener("click",()=>{
+ const p=MAT[st.mat];$("dmg").value=b.dataset.d;$("temp").value=b.dataset.t||20;$("comp").checked=b.dataset.c!="0";$("load").value=p.load*b.dataset.l;$("spd").value=p.v;labels();dirty=true;tP=0;play=true}));
+window.addEventListener("resize",fit);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);
+setMat("concrete");fit();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
